@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\User\AttendanceController;
 use App\Http\Controllers\User\AttendanceListController;
 use App\Http\Controllers\User\AttendanceDetailController;
+use App\Http\Controllers\User\AttendanceApplicationController;
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -33,7 +34,13 @@ Route::get('/attendance/{attendanceRecord}', [AttendanceDetailController::class,
 Route::post('/attendance/{attendanceRecord}', [AttendanceDetailController::class, 'store'])
     ->middleware('auth')
     ->name('attendance.correction.store');
-Route::post('/attendance/{attendanceRecord}', [AttendanceDetailController::class, 'store'])
+
+// 一般ユーザーの修正申請一覧
+Route::get('/stamp_correction_request/list', [AttendanceApplicationController::class, 'index'])
     ->middleware('auth')
-    ->name('attendance.correction.store');
-    
+    ->name('application.list');    
+
+// 一般ユーザーの修正申請詳細
+Route::get('/application/{application}', [AttendanceApplicationController::class, 'show'])
+    ->middleware('auth')
+    ->name('application.show');    
