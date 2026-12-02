@@ -21,10 +21,16 @@ class RedirectIfAuthenticated
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
+                $user = Auth::guard($guard)->user();
+
+                if ($user->role === 'admin') {
+                    return redirect('/admin/attendance/list');
+                }
+
                 return redirect(RouteServiceProvider::HOME);
             }
         }
 
         return $next($request);
-    }
-}
+    }//handleメソッド終わり
+}//RedirectIfAuthenticatedクラスの終わり

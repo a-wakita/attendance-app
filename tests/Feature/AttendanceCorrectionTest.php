@@ -33,7 +33,6 @@ class AttendanceCorrectionTest extends TestCase
             ]);
 
         $response->assertRedirect('/attendance/' . $attendance->id);
-
         $response->assertSessionHasErrors([
             'new_clock_in' => '出勤時間もしくは退勤時間が不適切な値です',
         ]);
@@ -63,7 +62,6 @@ class AttendanceCorrectionTest extends TestCase
             ]);
 
         $response->assertRedirect('/attendance/' . $attendance->id);
-
         $response->assertSessionHasErrors([
             'new_break_in.0' => '休憩時間が不適切な値です',
         ]);
@@ -93,7 +91,6 @@ class AttendanceCorrectionTest extends TestCase
             ]);
 
         $response->assertRedirect('/attendance/' . $attendance->id);
-
         $response->assertSessionHasErrors([
             'new_break_out.0' => '休憩時間もしくは退勤時間が不適切な値です',
         ]);
@@ -123,7 +120,6 @@ class AttendanceCorrectionTest extends TestCase
             ]);
 
         $response->assertRedirect('/attendance/' . $attendance->id);
-
         $response->assertSessionHasErrors([
             'comment' => '備考を記入してください',
         ]);
@@ -156,7 +152,8 @@ class AttendanceCorrectionTest extends TestCase
                 'comment' => '出勤時間打刻間違いの為',
             ]);
 
-        $response->assertRedirect('/attendance/' . $attendance->id);
+        $response->assertRedirect('/stamp_correction_request/list');
+
 
         $response->assertSessionHasNoErrors();
 
