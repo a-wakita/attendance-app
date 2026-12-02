@@ -5,42 +5,52 @@ use App\Http\Controllers\User\AttendanceController;
 use App\Http\Controllers\User\AttendanceListController;
 use App\Http\Controllers\User\AttendanceDetailController;
 use App\Http\Controllers\User\AttendanceApplicationController;
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider and all of them will
-| be assigned to the "web" middleware group. Make something great!
-|
-*/
-
+use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 Route::get('/', function () {
     return view('welcome');
 });
+
+// 一般ユーザーの勤怠打刻
 Route::get('/attendance', [AttendanceController::class, 'index'])
-    ->middleware('auth');
+    ->middleware(['auth', 'role:user']);
+
 Route::post('/attendance', [AttendanceController::class, 'store'])
-    ->middleware('auth');
+    ->middleware(['auth', 'role:user']);
+
 // 一般ユーザーの勤怠一覧
 Route::get('/attendance/list', [AttendanceListController::class, 'index'])
-    ->middleware('auth')
+    ->middleware(['auth', 'role:user'])
     ->name('attendance.list');
 
+// 一般ユーザーの勤怠詳細
 Route::get('/attendance/{attendanceRecord}', [AttendanceDetailController::class, 'show'])
-    ->middleware('auth')
+    ->middleware(['auth', 'role:user'])
     ->name('attendance.show');
+
 Route::post('/attendance/{attendanceRecord}', [AttendanceDetailController::class, 'store'])
-    ->middleware('auth')
+    ->middleware(['auth', 'role:user'])
     ->name('attendance.correction.store');
 
 // 一般ユーザーの修正申請一覧
 Route::get('/stamp_correction_request/list', [AttendanceApplicationController::class, 'index'])
-    ->middleware('auth')
-    ->name('application.list');    
+    ->middleware(['auth', 'role:user'])
+    ->name('application.list');
 
 // 一般ユーザーの修正申請詳細
 Route::get('/application/{application}', [AttendanceApplicationController::class, 'show'])
-    ->middleware('auth')
-    ->name('application.show');    
+    ->middleware(['auth', 'role:user'])
+    ->name('application.show');
+
+// 管理者ログイン画面
+Route::get('/admin/login', function () {
+    return view('admin.admin-login');
+})->middleware('guest')->name('admin.login');
+
+// 管理者ログイン処理
+Route::post('/admin/login', [AuthenticatedSessionController::class, 'store'])
+    ->middleware(['guest', 'throttle:login']);
+
+// 管理者ログアウト
+Route::post('/admin/logout', [AuthenticatedSessionController::class, 'destroy'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.logout');    

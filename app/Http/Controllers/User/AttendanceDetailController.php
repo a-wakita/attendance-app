@@ -128,7 +128,7 @@ class AttendanceDetailController extends Controller
             }
         });
 
-        return redirect()->route('attendance.show', $attendanceRecord->id);
+        return redirect()->route('application.list');
     }    
     }
 
