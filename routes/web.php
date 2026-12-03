@@ -6,6 +6,7 @@ use App\Http\Controllers\User\AttendanceListController;
 use App\Http\Controllers\User\AttendanceDetailController;
 use App\Http\Controllers\User\AttendanceApplicationController;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
+use App\Http\Controllers\Admin\AttendanceListController as AdminAttendanceListController;
 Route::get('/', function () {
     return view('welcome');
 });
@@ -53,4 +54,8 @@ Route::post('/admin/login', [AuthenticatedSessionController::class, 'store'])
 // 管理者ログアウト
 Route::post('/admin/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware(['auth', 'role:admin'])
-    ->name('admin.logout');    
+    ->name('admin.logout');
+
+Route::get('/admin/attendance/list', [AdminAttendanceListController::class, 'index'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.attendance.list');
