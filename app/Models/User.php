@@ -52,4 +52,10 @@ class User extends Authenticatable
     {
         return $this->hasMany(AttendanceCorrectionRequest::class);
     }
+
+    // 管理者権限の判定
+    public function getAdminStatusAttribute(): bool
+    {
+        return $this->role === 'admin';
+    }
 }
