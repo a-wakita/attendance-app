@@ -10,6 +10,9 @@ use App\Http\Controllers\Admin\AttendanceListController as AdminAttendanceListCo
 use App\Http\Controllers\Admin\AttendanceDetailController as AdminAttendanceDetailController;
 use App\Models\AttendanceRecord;
 use App\Http\Requests\User\StoreAttendanceCorrectionRequest;
+use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Admin\StaffAttendanceController;
+
 
 Route::get('/', function () {
     return view('welcome');
@@ -103,3 +106,13 @@ Route::post('/attendance/{attendanceRecord}', function (
     return app(AttendanceDetailController::class)
         ->store($request, $attendanceRecord);
 })->middleware('auth')->name('attendance.correction.store');
+
+// 管理者用スタッフ一覧
+Route::get('/admin/staff/list', [StaffController::class, 'index'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.staff.list');
+
+// 管理者用スタッフ別月次勤怠一覧
+Route::get('/admin/attendance/staff/{user}', [StaffAttendanceController::class, 'index'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.staff.attendance');
