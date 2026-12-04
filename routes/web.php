@@ -7,6 +7,10 @@ use App\Http\Controllers\User\AttendanceDetailController;
 use App\Http\Controllers\User\AttendanceApplicationController;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\Admin\AttendanceListController as AdminAttendanceListController;
+use App\Http\Controllers\Admin\AttendanceDetailController as AdminAttendanceDetailController;
+use App\Models\AttendanceRecord;
+use App\Http\Requests\User\StoreAttendanceCorrectionRequest;
+
 Route::get('/', function () {
     return view('welcome');
 });
@@ -59,3 +63,43 @@ Route::post('/admin/logout', [AuthenticatedSessionController::class, 'destroy'])
 Route::get('/admin/attendance/list', [AdminAttendanceListController::class, 'index'])
     ->middleware(['auth', 'role:admin'])
     ->name('admin.attendance.list');
+
+// 管理者用勤怠詳細
+Route::get('/admin/attendance/{attendanceRecord}', [AdminAttendanceDetailController::class, 'show'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.attendance.show');
+
+// 管理者用勤怠修正
+Route::post('/admin/attendance/{attendanceRecord}', [AdminAttendanceDetailController::class, 'update'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.attendance.update');
+
+// 勤怠詳細画面への遷移
+Route::get('/attendance/{attendanceRecord}', function (AttendanceRecord $attendanceRecord) {
+    if (auth()->user()->role === 'admin') {
+        return redirect()->route('admin.attendance.show', [
+            'attendanceRecord' => $attendanceRecord->id,
+        ]);
+    }
+
+    abort_unless(auth()->user()->role === 'user', 403);
+
+    return app(AttendanceDetailController::class)
+        ->show($attendanceRecord);
+})->middleware('auth')->name('attendance.show');
+
+// 勤怠修正・修正申請
+Route::post('/attendance/{attendanceRecord}', function (
+    StoreAttendanceCorrectionRequest $request,
+    AttendanceRecord $attendanceRecord
+) {
+    if (auth()->user()->role === 'admin') {
+        return app(AdminAttendanceDetailController::class)
+            ->update($request, $attendanceRecord);
+    }
+
+    abort_unless(auth()->user()->role === 'user', 403);
+
+    return app(AttendanceDetailController::class)
+        ->store($request, $attendanceRecord);
+})->middleware('auth')->name('attendance.correction.store');
