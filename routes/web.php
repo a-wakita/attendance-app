@@ -12,7 +12,7 @@ use App\Models\AttendanceRecord;
 use App\Http\Requests\User\StoreAttendanceCorrectionRequest;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\StaffAttendanceController;
-
+use App\Http\Controllers\Admin\AttendanceApplicationController as AdminAttendanceApplicationController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -39,10 +39,18 @@ Route::post('/attendance/{attendanceRecord}', [AttendanceDetailController::class
     ->middleware(['auth', 'role:user'])
     ->name('attendance.correction.store');
 
-// 一般ユーザーの修正申請一覧
-Route::get('/stamp_correction_request/list', [AttendanceApplicationController::class, 'index'])
-    ->middleware(['auth', 'role:user'])
-    ->name('application.list');
+// 修正申請一覧（一般ユーザー・管理者共通）
+Route::get('/stamp_correction_request/list', function () {
+    if (auth()->user()->role === 'admin') {
+        return app(AdminAttendanceApplicationController::class)
+            ->index();
+    }
+
+    abort_unless(auth()->user()->role === 'user', 403);
+
+    return app(AttendanceApplicationController::class)
+        ->index();
+})->middleware('auth')->name('application.list');
 
 // 一般ユーザーの修正申請詳細
 Route::get('/application/{application}', [AttendanceApplicationController::class, 'show'])
@@ -116,3 +124,19 @@ Route::get('/admin/staff/list', [StaffController::class, 'index'])
 Route::get('/admin/attendance/staff/{user}', [StaffAttendanceController::class, 'index'])
     ->middleware(['auth', 'role:admin'])
     ->name('admin.staff.attendance');
+
+// 管理者用修正申請詳細
+Route::get(
+    '/stamp_correction_request/approve/{application}',
+    [AdminAttendanceApplicationController::class, 'show']
+)
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.application.show');
+
+// 管理者用修正申請承認
+Route::post(
+    '/stamp_correction_request/approve/{application}',
+    [AdminAttendanceApplicationController::class, 'approve']
+)
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.application.approve');
