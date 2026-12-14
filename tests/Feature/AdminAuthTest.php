@@ -177,4 +177,28 @@ class AdminAuthTest extends TestCase
 
         $this->assertGuest();
     }
+
+    /**
+ * 登録されていないメールアドレスで
+ * 管理者ログインできない場合
+ */
+    public function test_unregistered_admin_email_cannot_login(): void
+    {
+        User::factory()->create([
+            'email' => 'admin@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'admin',
+        ]);
+
+        $response = $this->post('/admin/login', [
+            'email' => 'unknown@example.com',
+            'password' => 'password123',
+        ]);
+
+        $response->assertSessionHasErrors([
+            'email' => 'ログイン情報が登録されていません',
+        ]);
+
+        $this->assertGuest();
+    }
 }
