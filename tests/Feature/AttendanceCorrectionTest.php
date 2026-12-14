@@ -193,5 +193,26 @@ class AttendanceCorrectionTest extends TestCase
         $detailResponse->assertStatus(200);
 
         $detailResponse->assertSee('承認待ちのため修正できません');
+                // 管理者ユーザーを作成
+        $admin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+
+        // 管理者に切り替える
+        $this->actingAs($admin);
+
+        // 管理者の申請一覧を表示
+        $adminResponse = $this->get('/stamp_correction_request/list');
+
+        $adminResponse->assertStatus(200);
+        $adminResponse->assertViewIs('admin.admin-application-list');
+        $adminResponse->assertSee($user->name);
+        $adminResponse->assertSee('出勤時間打刻間違いの為');
+
+        $adminResponse->assertViewHas('applications', function ($applications) use ($application) {
+            return $applications
+                ->where('approval_status', '承認待ち')
+                ->contains('id', $application->id);
+        });
     }
 }
