@@ -1,66 +1,366 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+# COACHTECH 勤怠管理システム
 
-## About Laravel
+## アプリケーション概要
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+一般ユーザーの出退勤や休憩時間を記録し、管理者がスタッフの勤怠情報を管理するためのアプリケーションです。
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+一般ユーザーは勤怠の打刻、勤怠情報の確認、修正申請を行うことができます。
+管理者はスタッフの勤怠情報の確認・修正、修正申請の承認、CSV出力を行うことができます。
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+また、勤怠情報を取得する読み取り専用のREST APIを実装しています。
 
-## Learning Laravel
+## 使用技術
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- PHP 8.5.6
+- Laravel 10.50.4
+- MySQL 8.4
+- Laravel Fortify
+- Laravel Sail
+- Docker / Docker Compose
+- Blade
+- HTML / CSS / JavaScript
+- Vite 5.4.21
+- PHPUnit
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+## ER図
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```mermaid
+erDiagram
+    users ||--o{ attendance_records : "勤怠記録"
+    users ||--o{ attendance_correction_requests : "修正申請"
+    users |o--o{ attendance_correction_requests : "承認"
+    attendance_records ||--o{ break_times : "休憩"
+    attendance_records ||--o{ attendance_correction_requests : "修正申請"
+    attendance_correction_requests ||--o{ attendance_correction_breaks : "休憩修正"
 
-## Laravel Sponsors
+    users {
+        bigint id PK
+        varchar name
+        varchar email UK
+        timestamp email_verified_at
+        varchar password
+        text two_factor_secret
+        text two_factor_recovery_codes
+        timestamp two_factor_confirmed_at
+        varchar remember_token
+        timestamp created_at
+        timestamp updated_at
+        varchar role
+    }
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+    attendance_records {
+        bigint id PK
+        bigint user_id FK
+        date date
+        time clock_in
+        time clock_out
+        varchar comment
+        timestamp created_at
+        timestamp updated_at
+    }
 
-### Premium Partners
+    break_times {
+        bigint id PK
+        bigint attendance_record_id FK
+        time break_start
+        time break_end
+        timestamp created_at
+        timestamp updated_at
+    }
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+    attendance_correction_requests {
+        bigint id PK
+        bigint attendance_record_id FK
+        bigint user_id FK
+        time requested_clock_in
+        time requested_clock_out
+        varchar comment
+        varchar status
+        bigint approved_by FK
+        timestamp approved_at
+        timestamp created_at
+        timestamp updated_at
+    }
 
-## Contributing
+    attendance_correction_breaks {
+        bigint id PK
+        bigint attendance_correction_request_id FK
+        time break_start
+        time break_end
+        timestamp created_at
+        timestamp updated_at
+    }
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### テーブル設計の補足
 
-## Code of Conduct
+- attendance_recordsのuser_idとdateには複合UNIQUE制約を設定しています。
+- 1ユーザーにつき1日1件の勤怠記録を登録できます。
+- 1件の勤怠記録に対して複数の休憩記録を登録できます。
+- 修正申請のapproved_byはNULLを許容し、未承認の状態を管理します。
+- usersのroleによって一般ユーザーと管理者を区別します。
+- ER図では業務用テーブルを記載し、Laravel標準のシステム管理用テーブルは省略しています。
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## 環境構築
 
-## Security Vulnerabilities
+### 前提条件
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- Git
+- Docker
+- Docker Compose
 
-## License
+Docker Desktopを使用する場合は、事前に起動してください。
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 1. リポジトリのクローン
+
+```bash
+git clone https://github.com/a-wakita/attendance-app.git
+cd attendance-app
+```
+
+### 2. Composerパッケージのインストール
+
+```bash
+docker run --rm \
+    -u "$(id -u):$(id -g)" \
+    -v "$(pwd):/var/www/html" \
+    -w /var/www/html \
+    laravelsail/php84-composer:latest \
+    composer install --ignore-platform-reqs
+
+    
+### 3. 環境変数の設定
+
+```bash
+cp .env.example .env
+```
+
+.envのデータベース設定を確認してください。
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=mysql
+DB_PORT=3306
+DB_DATABASE=laravel
+DB_USERNAME=sail
+DB_PASSWORD=
+```
+
+上記はローカル開発環境用の設定です。
+
+### 4. Dockerコンテナの起動
+
+```bash
+./vendor/bin/sail up -d
+```
+
+### 5. アプリケーションキーの生成
+
+```bash
+./vendor/bin/sail artisan key:generate
+```
+
+### 6. マイグレーション・シーディング
+
+```bash
+./vendor/bin/sail artisan migrate --seed
+```
+
+### 7. フロントエンドの環境構築
+
+```bash
+./vendor/bin/sail npm install
+./vendor/bin/sail npm run dev
+```
+
+Viteを起動した状態でブラウザからアクセスしてください。
+
+## URL
+
+### 一般ユーザー
+
+| 画面 | URL |
+| --- | --- |
+| 会員登録 | http://localhost/register |
+| ログイン | http://localhost/login |
+| 勤怠打刻 | http://localhost/attendance |
+| 勤怠一覧 | http://localhost/attendance/list |
+| 申請一覧 | http://localhost/stamp_correction_request/list |
+
+### 管理者
+
+| 画面 | URL |
+| --- | --- |
+| ログイン | http://localhost/admin/login |
+| 勤怠一覧 | http://localhost/admin/attendance/list |
+| スタッフ一覧 | http://localhost/admin/staff/list |
+| 申請一覧 | http://localhost/stamp_correction_request/list |
+
+### 開発用ツール
+
+| ツール | URL |
+| --- | --- |
+| phpMyAdmin | http://localhost:8080 |
+| Mailpit | http://localhost:8025 |
+
+## テストアカウント
+
+シーディング実行後、以下のアカウントでログインできます。
+
+| 権限 | 氏名 | メールアドレス | パスワード |
+| --- | --- | --- | --- |
+| 一般ユーザー | 山田太郎 | user1@example.com | password |
+| 一般ユーザー | 田中花子 | user2@example.com | password |
+| 管理者 | 管理助 | user3@example.com | password |
+
+## 実装機能
+
+### 一般ユーザー
+
+- 会員登録
+- ログイン・ログアウト
+- 現在日時・勤務ステータスの表示
+- 出勤・退勤打刻
+- 休憩開始・終了打刻
+- 月別勤怠一覧表示
+- 勤怠詳細表示
+- 勤怠修正申請
+- 承認待ち・承認済み申請一覧表示
+
+### 管理者
+
+- ログイン・ログアウト
+- 日別勤怠一覧表示
+- 勤怠詳細表示・修正
+- スタッフ一覧表示
+- スタッフ別月次勤怠一覧表示
+- 勤怠修正申請一覧表示
+- 勤怠修正申請の承認
+- スタッフ別月次勤怠情報のCSV出力
+
+### CSV出力
+
+1. 管理者アカウントでログインします。
+2. スタッフ一覧から対象スタッフの勤怠一覧を表示します。
+3. 対象年月を選択します。
+4. CSV出力ボタンを押します。
+
+出力項目は日付、出勤、退勤、休憩、合計です。
+文字コードはUTF-8（BOM付き）です。
+
+## API仕様
+
+勤怠情報の読み取り専用REST APIを実装しています。
+
+### ベースURL
+
+http://localhost/api/v1
+
+### エンドポイント
+
+| HTTPメソッド | エンドポイント | 機能 |
+| --- | --- | --- |
+| GET | /attendance-records | 勤怠一覧取得 |
+| GET | /attendance-records/{id} | 勤怠詳細取得 |
+
+### 一覧取得のクエリパラメータ
+
+| パラメータ | 内容 |
+| --- | --- |
+| user_id | ユーザーID |
+| date | 対象日（YYYY-MM-DD） |
+| month | 対象年月（YYYY-MM） |
+| page | ページ番号 |
+| per_page | 1ページの取得件数（1〜100件、初期値20件） |
+
+### API実行例
+
+勤怠一覧取得
+
+```bash
+curl -H "Accept: application/json" \
+    "http://localhost/api/v1/attendance-records"
+```
+
+年月指定
+
+```bash
+curl -H "Accept: application/json" \
+    "http://localhost/api/v1/attendance-records?month=2026-11"
+```
+
+勤怠詳細取得
+
+```bash
+curl -H "Accept: application/json" \
+    "http://localhost/api/v1/attendance-records/1"
+```
+
+詳細取得時のIDは、一覧取得で確認したIDに置き換えてください。
+
+### HTTPステータスコード
+
+| ステータスコード | 内容 |
+| --- | --- |
+| 200 | 取得成功 |
+| 404 | 対象の勤怠情報が存在しない |
+| 422 | バリデーションエラー |
+
+勤怠情報が存在しない場合のレスポンス
+
+```json
+{
+    "error": "勤怠情報が見つかりませんでした。"
+}
+```
+
+APIは課題のローカル開発環境での動作確認を目的としています。
+実際の個人情報を含む環境への公開は想定していません。
+
+## テスト
+
+PHPUnitを使用してテストを実装しています。
+
+### テスト実行方法
+
+```bash
+./vendor/bin/sail test
+```
+
+### テスト対象
+
+- 会員登録
+- 一般ユーザーログイン
+- 管理者ログイン
+- 勤怠打刻
+- 勤務ステータス
+- 休憩打刻
+- 勤怠一覧・詳細表示
+- 勤怠修正申請
+- 管理者による勤怠管理
+- スタッフ情報取得
+- 修正申請承認
+- CSV出力
+- 勤怠情報取得API
+
+### テスト実行結果
+
+- Passed: 93
+- Assertions: 431
+- Failed: 0
+- Deprecated: 2
+
+PHP 8.5環境で非推奨警告が発生していますが、テストの失敗はありません。
+
+## 開発環境の停止
+
+Viteを起動しているターミナルでCtrl+Cを押した後、以下のコマンドを実行してください。
+
+```bash
+./vendor/bin/sail down
+```
+
+## 作成者
+
+a-wakita
