@@ -144,7 +144,7 @@ DB_HOST=mysql
 DB_PORT=3306
 DB_DATABASE=laravel
 DB_USERNAME=sail
-DB_PASSWORD=
+DB_PASSWORD=password
 ```
 
 上記はローカル開発環境用の設定です。
