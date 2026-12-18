@@ -126,8 +126,8 @@ class AttendanceRecordApiTest extends TestCase
         );
 
         $response->assertStatus(404)
-            ->assertJsonStructure([
-                'message',
+            ->assertExactJson([
+                'error' => '勤怠情報が見つかりませんでした。',
             ]);
     }
 }
