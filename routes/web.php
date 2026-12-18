@@ -125,6 +125,10 @@ Route::get('/admin/attendance/staff/{user}', [StaffAttendanceController::class, 
     ->middleware(['auth', 'role:admin'])
     ->name('admin.staff.attendance');
 
+    // 管理者用スタッフ別月次勤怠CSV出力
+Route::post('/export', [StaffAttendanceController::class, 'export'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.attendance.export');
 // 管理者用修正申請詳細
 Route::get(
     '/stamp_correction_request/approve/{application}',
@@ -140,3 +144,4 @@ Route::post(
 )
     ->middleware(['auth', 'role:admin'])
     ->name('admin.application.approve');
+

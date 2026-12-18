@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ExportAttendanceRequest;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
@@ -29,7 +30,82 @@ class StaffAttendanceController extends Controller
         $previousMonth = $date->copy()->subMonth()->format('Y-m');
         $nextMonth = $date->copy()->addMonth()->format('Y-m');
 
-        // 選択したスタッフの月次勤怠を取得
+        // 月次勤怠情報を取得
+        $formattedAttendanceRecords = $this->getMonthlyAttendanceRecords(
+            $user,
+            $date
+        );
+
+        return view('admin.staff-attendance-list', compact(
+            'user',
+            'date',
+            'previousMonth',
+            'nextMonth',
+            'formattedAttendanceRecords'
+        ));
+    }
+
+    /**
+     * スタッフ別月次勤怠情報をCSV出力する
+     */
+    public function export(ExportAttendanceRequest $request)
+    {
+        $validated = $request->validated();
+
+        $user = User::findOrFail($validated['user_id']);
+
+        $date = Carbon::createFromFormat(
+            '!Y-m',
+            $validated['year_month']
+        );
+
+        $attendanceRecords = $this->getMonthlyAttendanceRecords(
+            $user,
+            $date
+        );
+
+        $fileName = 'attendance_' . $user->id . '_'
+            . $date->format('Y-m') . '.csv';
+
+        return response()->streamDownload(
+            function () use ($attendanceRecords) {
+                $stream = fopen('php://output', 'w');
+
+                // Excelでの文字化けを防止する
+                fwrite($stream, "\xEF\xBB\xBF");
+
+                // CSVのヘッダー
+                fputcsv($stream, [
+                    '日付',
+                    '出勤',
+                    '退勤',
+                    '休憩',
+                    '合計',
+                ], ',', '"', '');
+
+                // 勤怠情報を書き込む
+                foreach ($attendanceRecords as $attendance) {
+                    fputcsv($stream, [
+                        $attendance['date'],
+                        $attendance['clock_in'],
+                        $attendance['clock_out'],
+                        $attendance['total_break_time'],
+                        $attendance['total_time'],
+                    ], ',', '"', '');
+                }
+
+                fclose($stream);
+            },
+            $fileName,
+            ['Content-Type' => 'text/csv; charset=UTF-8']
+        );
+    }
+
+    /**
+     * スタッフの月次勤怠情報を取得・整形する
+     */
+    private function getMonthlyAttendanceRecords(User $user, Carbon $date)
+    {
         $attendanceRecords = $user->attendanceRecords()
             ->whereBetween('date', [
                 $date->copy()->startOfMonth()->toDateString(),
@@ -39,8 +115,7 @@ class StaffAttendanceController extends Controller
             ->orderBy('date')
             ->get();
 
-        // 勤怠情報を画面表示用に整形
-        $formattedAttendanceRecords = $attendanceRecords->map(
+        return $attendanceRecords->map(
             function ($attendance) {
                 $totalBreakSeconds = 0;
 
@@ -87,13 +162,5 @@ class StaffAttendanceController extends Controller
                 ];
             }
         );
-
-        return view('admin.staff-attendance-list', compact(
-            'user',
-            'date',
-            'previousMonth',
-            'nextMonth',
-            'formattedAttendanceRecords'
-        ));
     }
 }
