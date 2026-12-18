@@ -22,5 +22,10 @@ Route::prefix('v1')->group(function () {
     Route::apiResource(
         'attendance-records',
         AttendanceRecordController::class
-    )->only(['index', 'show']);
+    )->only(['index', 'show'])
+        ->missing(function (Request $request) {
+            return response()->json([
+                'error' => '勤怠情報が見つかりませんでした。',
+            ], 404);
+        });
 });
